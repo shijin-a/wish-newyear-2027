@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -26,7 +26,7 @@ html,body{
      ============================================================ -->
 <script>
 var CONFIG = {
-  slogans: '|#countdown 10||2027|启程|寒来暑往|春华秋实|旧岁耕耘|皆成沉淀|新岁风来|山高水长|衷心致贺|热忱不忘|步履从容|前路坦荡|所得所期|皆能圆满|所行之路|尽是顺遂|平安喜乐|常伴身旁|岁岁年年|自有新光|⭐'
+    slogans: '#countdown 10|2027|启程|寒来暑往|春华秋实|旧岁耕耘|皆成沉淀|新岁风来|山高水长|衷心致贺|热忱不忘|步履从容|前路坦荡|所得所期|皆能圆满|所行之路|尽是顺遂|平安喜乐|常伴身旁|岁岁年年|自有新光|⭐|最后，|祝君|诸事顺遂'
 };
 </script>
 
@@ -543,71 +543,58 @@ S.UI = (function () {
   }
 
   function performAction(value) {
-    var action,
-        value,
-        current;
+    var items = typeof(value) === 'object' ? value.slice() : value.split('|');
 
-    // overlay.classList.remove('overlay--visible');
-    sequence = typeof(value) === 'object' ? value : sequence.concat(value.split('|'));
-    // input.value = '';
-    // checkInputWidth();
+    function runStep(i) {
+      if (i >= items.length) {
+        return;
+      }
 
-    timedAction(function (index) {
-      current = sequence.shift();
-      action = getAction(current);
-      value = getValue(current);
+      var current = items[i],
+          action = getAction(current),
+          val = getValue(current);
 
       switch (action) {
         case 'countdown':
-          value = parseInt(value) || 10;
-          value = value > 0 ? value : 10;
+          val = parseInt(val) || 10;
+          val = val > 0 ? val : 10;
 
-          timedAction(function (index) {
-            if (index === 0) {
-              if (sequence.length === 0) {
-                S.Shape.switchShape(S.ShapeBuilder.letter(''));
-              } else {
-                performAction(sequence);
-              }
-            } else {
-              S.Shape.switchShape(S.ShapeBuilder.letter(index), true);
+          (function tick(n) {
+            if (n === 0) {
+              setTimeout(function () { runStep(i + 1); }, 300);
+              return;
             }
-          }, 1000, value, true);
+            S.Shape.switchShape(S.ShapeBuilder.letter(n), true);
+            setTimeout(function () { tick(n - 1); }, 1000);
+          }(val));
           break;
 
         case 'rectangle':
-          value = value && value.split('x');
-          value = (value && value.length === 2) ? value : [maxShapeSize, maxShapeSize / 2];
-
-          S.Shape.switchShape(S.ShapeBuilder.rectangle(Math.min(maxShapeSize, parseInt(value[0])), Math.min(maxShapeSize, parseInt(value[1]))));
+          val = val && val.split('x');
+          val = (val && val.length === 2) ? val : [maxShapeSize, maxShapeSize / 2];
+          S.Shape.switchShape(S.ShapeBuilder.rectangle(Math.min(maxShapeSize, parseInt(val[0])), Math.min(maxShapeSize, parseInt(val[1]))));
+          setTimeout(function () { runStep(i + 1); }, 2000);
           break;
 
         case 'circle':
-          value = parseInt(value) || maxShapeSize;
-          value = Math.min(value, maxShapeSize);
-          S.Shape.switchShape(S.ShapeBuilder.circle(value));
+          val = parseInt(val) || maxShapeSize;
+          val = Math.min(val, maxShapeSize);
+          S.Shape.switchShape(S.ShapeBuilder.circle(val));
+          setTimeout(function () { runStep(i + 1); }, 2000);
           break;
 
         case 'time':
-          var t = formatTime(new Date());
-
-          if (sequence.length > 0) {
-            S.Shape.switchShape(S.ShapeBuilder.letter(t));
-          } else {
-            timedAction(function () {
-              t = formatTime(new Date());
-              if (t !== time) {
-                time = t;
-                S.Shape.switchShape(S.ShapeBuilder.letter(time));
-              }
-            }, 1000);
-          }
+          S.Shape.switchShape(S.ShapeBuilder.letter(formatTime(new Date())));
+          setTimeout(function () { runStep(i + 1); }, 2000);
           break;
 
         default:
           S.Shape.switchShape(S.ShapeBuilder.letter(current[0] === cmd ? 'What?' : current));
+          setTimeout(function () { runStep(i + 1); }, 2000);
       }
-    }, 2000, sequence.length);
+    }
+
+    runStep(0);
   }
 
   function checkInputWidth(e) {
@@ -878,7 +865,7 @@ S.Dot.prototype = {
 
 
 S.ShapeBuilder = (function () {
-  var gap = 13,
+  var gap = 11,
       shapeCanvas = document.createElement('canvas'),
       shapeContext = shapeCanvas.getContext('2d'),
       fontSize = 500,
@@ -1077,7 +1064,7 @@ S.Shape = (function () {
           x: n.dots[i].x + cx,
           y: n.dots[i].y + cy,
           a: 1,
-          z: 5,
+          z: 4,
           h: 0
         }));
 
